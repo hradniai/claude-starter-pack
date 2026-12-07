@@ -832,9 +832,15 @@ PUSH_BLOCK = [
     ("FETCH_URL=/x/fetch.git git --config-env=url./x/push.git.pushInsteadOf=FETCH_URL push",
      "repo_matching_synced"),
     ("git push origin feature/x", "repo_upstream_main"),
+    ("python3 -c \"import os; os.system('git push origin main')\"", None),
+    ("python3 -c \"import subprocess; subprocess.run(['git', 'push', 'origin', 'main'])\"", None),
+    ("node -e \"require('child_process').execSync('git push')\"", None),
+    ("python3 - <<'EOF'\nimport os\nos.system('git push origin HEAD:main')\nEOF", None),
 ]
 
 PUSH_ALLOW = [
+    ("python3 build.py && git push origin feature/x", None),
+    ("python3 -c \"print('pushed')\"", None),
     ("git push origin feature/main-menu", None),
     ("git push -u origin maintenance", None),
     ("git push origin main-fix", None),

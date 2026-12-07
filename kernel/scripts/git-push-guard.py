@@ -24,7 +24,9 @@ that would update main or master on the remote, wherever it sits in the command:
                                      is not known before the command runs (a refspec that names its own
                                      destination, HEAD:feature/x, does not depend on either)
 
-It also looks inside if / then / loops, && chains, $( ), backticks, bash -c and eval. It stays quiet
+It also looks inside if / then / loops, && chains, $( ), backticks, bash -c and eval. A git push
+started from inline interpreter code (python3 -c, node -e, a heredoc on an interpreter's stdin) blocks
+whatever its target, because the guard cannot resolve it there. It stays quiet
 on branch names that only contain the word (feature/main-menu, maintenance, main-fix), on tags
 (--tags, `tag <name>`), and on --dry-run. A variable set literally earlier in the line (B=feature) is
 substituted; one whose value cannot be known is judged as HEAD. A bare push is judged by the branch
@@ -65,6 +67,12 @@ SEPARATORS = {'&&', '||', ';', '&', '|', '|&', '(', ')', ';;', '\n'}
 PUSH_VALUE_OPTS = {'--repo', '-o', '--push-option', '--receive-pack', '--exec', '--signed'}
 WINDOWS = sys.platform == 'win32'
 FOLD_CASE = WINDOWS or sys.platform == 'darwin'
+# Interpreters whose inline code (python3 -c, node -e, a heredoc on stdin) can start git itself:
+# os.system('git push ...'), subprocess.run(['git', 'push', ...]), execSync('git push ...'). This guard
+# cannot resolve where such a push goes, so any git push inside their code blocks (fail closed).
+INTERPRETER_RE = re.compile(r'^(?:python|pypy|node|nodejs|deno|bun|perl|ruby|php|osascript|pwsh|powershell)'
+                            r'[\d.]*$', re.I)
+CODE_PUSH_RE = re.compile(r'''\bgit\b[^\n;|&]{0,80}?(?<![\w-])push\b''')
 
 
 def program(word):
@@ -718,6 +726,13 @@ def main():
         for argv, directory in simple_commands(command, cwd, state):
             reason = check_push(argv, directory, state)
             if reason:
+                break
+            words = strip_wrappers(list(argv))
+            if words and INTERPRETER_RE.match(program(words[0])) and (
+                    CODE_PUSH_RE.search(' '.join(words[1:]))
+                    or ('<<' in command and CODE_PUSH_RE.search(command))):
+                reason = 'a git push run from inline %s code, where this guard cannot tell which branch ' \
+                         'it updates' % program(words[0])
                 break
     except ValueError:
         # Unbalanced quotes: bash will not run that line either. Judge the raw text conservatively.
