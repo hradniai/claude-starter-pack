@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-git-push-guard.py - PreToolUse hook (Bash): no direct push to main or master.
+git-push-guard.py - PreToolUse hook (Bash, Monitor): no direct push to main or master.
 
 Changes reach main/master through a feature branch and a pull request. This hook blocks a git push
 that would update main or master on the remote, wherever it sits in the command:
@@ -713,7 +713,8 @@ def main():
     except ValueError as exc:
         write_stderr('git-push-guard: unreadable hook input (%s); this call was not checked.\n' % exc)
         sys.exit(1)
-    if data.get('tool_name') != 'Bash':
+    # The Monitor tool runs its command in the same shell as Bash, in the background.
+    if data.get('tool_name') not in ('Bash', 'Monitor'):
         sys.exit(0)
     tool_input = data.get('tool_input') if isinstance(data.get('tool_input'), dict) else {}
     command = tool_input.get('command')
