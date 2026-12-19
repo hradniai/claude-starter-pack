@@ -1203,8 +1203,8 @@ class BashSafetyTests(unittest.TestCase):
         self.assertEqual(settings["env"].get("CLAUDE_CODE_USE_POWERSHELL_TOOL"), "0")
 
     def test_monitor_tool_is_checked_like_bash(self):
-        # Without DISABLE_TELEMETRY Claude Code offers the Monitor tool, which runs a shell command in the
-        # background; its command gets the Bash checks. A WebSocket watch carries no command.
+        # Claude Code offers the Monitor tool (with telemetry off too, from 2.1.310), which runs a shell
+        # command in the background; its command gets the Bash checks. A WebSocket watch carries no command.
         def monitor(tool_input):
             return self.fx.run(SAFETY, {"tool_name": "Monitor", "tool_input": tool_input, "cwd": self.fx.proj})
         for command in ("tail -f ~/.claude.bak-20261006-1200/.credentials.json", "tail -f .env",
@@ -1445,6 +1445,20 @@ class PushGuardTests(unittest.TestCase):
     def test_bad_input(self):
         self.assertEqual(self.fx.run(PUSH_GUARD, "not json").returncode, 1)
         self.assertEqual(self.fx.run(PUSH_GUARD, {"tool_name": "Read", "tool_input": {}}).returncode, 0)
+
+    def test_monitor_commands_are_checked(self):
+        # Claude Code offers the Monitor tool with telemetry off too (2.1.310 and later), so a push
+        # started as a background watch gets the same check as one run through Bash.
+        def monitor(tool_input):
+            return self.fx.run(PUSH_GUARD, {"tool_name": "Monitor", "tool_input": tool_input,
+                                            "cwd": self.fx.proj})
+        r = monitor({"command": "git push origin main", "description": "watch"})
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("BLOCKED by git-push-guard", r.stderr)
+        for tool_input in ({"command": "git push origin feature/x"}, {"command": "tail -f build/app.log"},
+                           {"ws": {"url": "wss://example.invalid/events"}}, {}):
+            with self.subTest(tool_input=tool_input):
+                self.assertEqual(monitor(tool_input).returncode, 0)
 
 
 # ----------------------------------------------------------------------------------------------------

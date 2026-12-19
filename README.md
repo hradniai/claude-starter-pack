@@ -59,9 +59,9 @@ Keep the pack folder afterwards: the documentation lives there, and it is how yo
 
 | Setting | Pack | Claude Code's default | Trade-off |
 |---|---|---|---|
-| Keeping session transcripts (`cleanupPeriodDays`) | 3650 days | 30 days | `/resume` (reopen an earlier conversation) can return to old sessions for years; transcripts are plain text holding everything Claude read, so if you handle other people's personal data, a shorter period may suit you better |
-| Usage telemetry and error reports to Anthropic | off | on | They stay on your computer (your conversation still goes to Anthropic to be answered). Side effect: features Anthropic switches on remotely stay off, and so does the Monitor tool, which runs commands in the background |
-| Agent teams, an experimental multi-agent feature | available | unavailable | Nothing starts unless you ask for a team |
+| Keeping session transcripts (`cleanupPeriodDays`) | 3650 days | 30 days | Your session history is kept for ten years, so past sessions stay available to look back at and `/resume` (reopen an earlier conversation) can return to them; transcripts are plain text holding everything Claude read, so if you handle other people's personal data, a shorter period may suit you better |
+| Usage telemetry and error reports to Anthropic | off | on | They stay on your computer (your conversation still goes to Anthropic to be answered). Side effect: features Anthropic switches on remotely stay off |
+| Agent teams, an experimental multi-agent feature | available | unavailable | Claude starts teammates when you ask for a team, and can also start one on its own when it hands work to a helper; each teammate is a separate session, so a team uses noticeably more of your plan |
 | Feedback surveys | off | shown | Fewer interruptions |
 | PowerShell tool, Claude's way of running Windows PowerShell commands | off | on with Git for Windows | The safety checks read only the commands Claude runs through Git Bash, so PowerShell commands would go unchecked |
 | Bypass permissions mode | locked | available | It skips most checks ([why it is locked](docs/safety.md#layer-1-permission-rules)) |
