@@ -55,8 +55,8 @@ against the directory the command will really run in, and blocks a short list of
                   env, wsl, an absolute or quoted command name, RM or rm.exe, git -C / git -c)
   PowerShell tool every call, when that tool is on: this hook reads bash, so a PowerShell command
                   would run unchecked (settings.json keeps the tool off; this is the second lock)
-  Monitor tool    its command (a background watch; the tool exists only with telemetry on) is checked
-                  exactly like a Bash command
+  Monitor tool    its command (a background watch, offered from Claude Code 2.1.310 whether or not
+                  telemetry is on) is checked exactly like a Bash command
 
 How paths are judged
   - Start from the payload's `cwd`. Every cd, pushd, popd, `cd -`, bare `cd`, zsh-style bare directory,

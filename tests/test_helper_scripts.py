@@ -287,6 +287,24 @@ class ShippedFilesTests(unittest.TestCase):
                                capture_output=True, text=True)
             self.assertEqual(r.stdout.count(": eol: lf"), 2, r.stdout + r.stderr)
 
+    def test_settings_keep_session_history_long(self):
+        # Transcripts stay on disk for years so past sessions remain available to look back at. Claude
+        # Code rejects 0 and anything that is not a whole number of at least 1, and a settings file with
+        # an invalid value pauses the cleanup instead of applying the period.
+        settings = json.loads((REPO_ROOT / "kernel" / "settings.json").read_text(encoding="utf-8"))
+        days = settings.get("cleanupPeriodDays")
+        self.assertIs(type(days), int)
+        self.assertGreaterEqual(days, 365)
+        # Unset, Claude Desktop and Cowork sessions are kept at any age; the pack does not cap them.
+        self.assertNotIn("desktopSessionCleanupPeriodDays", settings)
+
+    def test_settings_send_usage_data_nowhere(self):
+        # A public pack has no collector to offer: it switches no OpenTelemetry export on and names no
+        # endpoint, so a user who wants the export sets it up themselves.
+        env = json.loads((REPO_ROOT / "kernel" / "settings.json").read_text(encoding="utf-8")).get("env", {})
+        self.assertNotIn("CLAUDE_CODE_ENABLE_TELEMETRY", env)
+        self.assertEqual([key for key in env if key.startswith("OTEL_")], [])
+
     def test_settings_hooks_point_at_shipped_scripts(self):
         settings = json.loads((REPO_ROOT / "kernel" / "settings.json").read_text(encoding="utf-8"))
         commands = [h["command"] for groups in settings["hooks"].values() for g in groups for h in g["hooks"]]
